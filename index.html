@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EMI Calculator — Loan Repayment Ledger</title>
+<meta name="description" content="Work out your monthly EMI, total interest, and full repayment schedule for any loan." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@500;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-desk: #2E2A24;
+    --cover-maroon: #5C1A1B;
+    --cover-maroon-dark: #3E1112;
+    --gold: #C9A227;
+    --gold-bright: #E5C75A;
+    --page-cream: #F1EAD6;
+    --ink: #2A2118;
+    --ink-soft: #6B5F4E;
+    --stamp-red: #8B2E2E;
+    --rule: #D9C9A0;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    font-family:'Inter', sans-serif;
+    color: var(--ink);
+    background: var(--bg-desk);
+  }
+
+  .desk{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding: 56px 18px;
+    background:
+      repeating-linear-gradient(100deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 2px, transparent 2px, transparent 60px),
+      radial-gradient(circle at 50% -10%, #3a352c, var(--bg-desk) 70%);
+  }
+
+  .passbook{
+    width:100%;
+    max-width: 680px;
+    border-radius: 10px;
+    overflow:hidden;
+    background: var(--page-cream);
+    box-shadow: 0 30px 60px -20px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.35);
+  }
+
+  .cover, .back-cover{
+    background: linear-gradient(160deg, var(--cover-maroon), var(--cover-maroon-dark));
+    position:relative;
+  }
+
+  .cover{
+    padding: 40px 36px 34px;
+    text-align:center;
+  }
+  .cover::before, .cover::after{
+    content:"";
+    position:absolute;
+    left:18px; right:18px; height:0;
+    border-top:1px dashed rgba(201,162,39,0.4);
+  }
+  .cover::before{ top:14px; }
+  .cover::after{ bottom:14px; }
+
+  .cover-eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing: 0.18em;
+    font-size: 11px;
+    text-transform: uppercase;
+    color: var(--gold);
+    opacity:0.9;
+    margin: 0 0 12px;
+  }
+  .cover-title{
+    font-family:'Roboto Slab', serif;
+    font-weight:700;
+    font-size: clamp(28px, 6vw, 38px);
+    margin: 0 0 10px;
+    color: var(--gold-bright);
+    text-shadow: 0 1px 0 rgba(0,0,0,0.35);
+  }
+  .cover-sub{
+    font-size:14px;
+    color: rgba(241,234,214,0.78);
+    max-width: 440px;
+    margin: 0 auto;
+    line-height:1.55;
+  }
+
+  .page{ padding: 30px 36px 6px; }
+
+  .entry{ padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .entry label{
+    display:block;
+    font-size:12px;
+    font-weight:600;
+    color: var(--ink-soft);
+    margin-bottom:8px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+  .entry-input{ display:flex; align-items:baseline; gap:8px; }
+  .entry-input input[type=number]{
+    flex:1;
+    border:none;
+    background:transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:22px;
+    color: var(--ink);
+    outline:none;
+    padding:4px 0;
+    min-width:0;
+  }
+  .entry-input input[type=number]::-webkit-inner-spin-button,
+  .entry-input input[type=number]::-webkit-outer-spin-button{ opacity:0.5; }
+  .entry-input input::placeholder{ color: rgba(42,33,24,0.32); }
+  .entry:focus-within{ border-bottom-color: var(--stamp-red); }
+  input:focus-visible, button:focus-visible, a:focus-visible{
+    outline: 2px solid var(--stamp-red);
+    outline-offset: 3px;
+    border-radius:2px;
+  }
+  .prefix, .suffix{ font-family:'IBM Plex Mono', monospace; font-size:20px; color: var(--ink-soft); }
+
+  .tenure-row{ flex-wrap:wrap; }
+  .unit-toggle{
+    display:flex;
+    border:1px solid var(--rule);
+    border-radius:20px;
+    overflow:hidden;
+    flex-shrink:0;
+  }
+  .unit-btn{
+    font-family:'Inter', sans-serif;
+    font-size:12px;
+    font-weight:600;
+    padding:7px 14px;
+    background:transparent;
+    border:none;
+    cursor:pointer;
+    color: var(--ink-soft);
+  }
+  .unit-btn.active{ background: var(--cover-maroon); color: var(--gold-bright); }
+
+  .calc-btn{
+    width:100%;
+    margin-top:22px;
+    padding:14px;
+    background: var(--cover-maroon);
+    color: var(--gold-bright);
+    font-family:'Inter', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    letter-spacing:0.03em;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    transition: background .2s ease, transform .12s ease;
+  }
+  .calc-btn:hover{ background: var(--cover-maroon-dark); }
+  .calc-btn:active{ transform: scale(0.98); }
+
+  .error{ color: var(--stamp-red); font-size:13px; margin: 10px 0 0; min-height:18px; }
+
+  .result{ padding: 6px 36px 28px; border-top: 1px dashed var(--rule); margin-top: 10px; }
+
+  .stamp{ display:flex; justify-content:center; padding: 26px 0 10px; }
+  .stamp-ring{
+    width:188px; height:188px;
+    border-radius:50%;
+    border:3px double var(--stamp-red);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    transform: rotate(-6deg);
+    color: var(--stamp-red);
+    text-align:center;
+    animation: thump 0.4s ease;
+  }
+  @keyframes thump{
+    0%{ transform: rotate(-6deg) scale(0.7); opacity:0; }
+    60%{ transform: rotate(-6deg) scale(1.08); opacity:1; }
+    100%{ transform: rotate(-6deg) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce){ .stamp-ring{ animation:none; } }
+  .stamp-label{ font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.15em; margin-bottom:8px; }
+  .stamp-amount{ font-family:'Roboto Slab', serif; font-weight:700; font-size:24px; color: var(--cover-maroon); padding: 0 14px; word-break: break-word; }
+
+  .ledger-summary{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap:12px;
+    margin: 18px 0 4px;
+    text-align:center;
+    padding:0; list-style:none;
+  }
+  .ledger-summary dt{ font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--ink-soft); margin-bottom:6px; }
+  .ledger-summary dd{ margin:0; font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:15px; color:var(--ink); }
+
+  .schedule{ margin-top:22px; border-top:1px solid var(--rule); padding-top:14px; }
+  .schedule summary{ cursor:pointer; font-weight:600; font-size:14px; color: var(--cover-maroon); }
+  .table-wrap{ max-height:320px; overflow:auto; margin-top:14px; border:1px solid var(--rule); border-radius:6px; }
+  table{ width:100%; border-collapse:collapse; font-family:'IBM Plex Mono', monospace; font-size:13px; }
+  th{
+    position:sticky; top:0;
+    background: var(--page-cream);
+    text-align:right;
+    padding:8px 12px;
+    border-bottom:1px solid var(--rule);
+    font-family:'Inter', sans-serif;
+    font-size:11px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  th:first-child, td:first-child{ text-align:left; }
+  td{ text-align:right; padding:6px 12px; border-bottom:1px solid rgba(217,201,160,0.5); color: var(--ink); }
+  tbody tr:hover{ background: rgba(201,162,39,0.08); }
+
+  .back-cover{ padding: 26px 36px 30px; text-align:center; }
+  .dh-button{
+    display:inline-block;
+    padding:10px 22px;
+    border:1.5px solid var(--gold);
+    border-radius:30px;
+    color:var(--gold-bright);
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    text-decoration:none;
+    letter-spacing:0.02em;
+    transition: background .2s ease, color .2s ease;
+  }
+  .dh-button:hover{ background: var(--gold); color: var(--cover-maroon-dark); }
+  .issued-by{ margin:16px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12px; color: rgba(241,234,214,0.72); }
+  .issued-by strong{ color: var(--gold-bright); }
+  .issued-by a{ color: inherit; text-decoration: underline; }
+
+  @media (max-width: 480px){
+    .cover, .page, .result, .back-cover{ padding-left:20px; padding-right:20px; }
+    .ledger-summary{ grid-template-columns:1fr; gap:10px; }
+    .stamp-ring{ width:160px; height:160px; }
+    .stamp-amount{ font-size:20px; }
+  }
+</style>
+</head>
+<body>
+  <div class="desk">
+    <main class="passbook">
+      <header class="cover">
+        <p class="cover-eyebrow">Loan Repayment Ledger</p>
+        <h1 class="cover-title">EMI Calculator</h1>
+        <p class="cover-sub">Enter your loan details to work out the monthly instalment, total interest, and full month-by-month repayment schedule.</p>
+      </header>
+
+      <section class="page" aria-label="Loan details">
+        <div class="entry">
+          <label for="amount">Loan amount</label>
+          <div class="entry-input">
+            <span class="prefix">₹</span>
+            <input type="number" id="amount" inputmode="decimal" placeholder="25,00,000" min="0" />
+          </div>
+        </div>
+
+        <div class="entry">
+          <label for="rate">Interest rate (per annum)</label>
+          <div class="entry-input">
+            <input type="number" id="rate" inputmode="decimal" placeholder="8.5" min="0" step="0.01" />
+            <span class="suffix">%</span>
+          </div>
+        </div>
+
+        <div class="entry">
+          <label for="tenure">Loan tenure</label>
+          <div class="entry-input tenure-row">
+            <input type="number" id="tenure" inputmode="numeric" placeholder="20" min="1" />
+            <div class="unit-toggle" role="group" aria-label="Tenure unit">
+              <button type="button" class="unit-btn active" data-unit="years" aria-pressed="true">Years</button>
+              <button type="button" class="unit-btn" data-unit="months" aria-pressed="false">Months</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="calc-btn" id="calcBtn" type="button">Calculate EMI</button>
+        <p class="error" id="errorMsg" role="alert" aria-live="polite"></p>
+      </section>
+
+      <section class="result" id="resultSection" hidden aria-label="Result">
+        <div class="stamp">
+          <div class="stamp-ring" id="stampRing">
+            <span class="stamp-label">Monthly EMI</span>
+            <span class="stamp-amount" id="emiAmount">₹0</span>
+          </div>
+        </div>
+
+        <dl class="ledger-summary">
+          <div><dt>Principal</dt><dd id="sumPrincipal">₹0</dd></div>
+          <div><dt>Total interest</dt><dd id="sumInterest">₹0</dd></div>
+          <div><dt>Total payment</dt><dd id="sumTotal">₹0</dd></div>
+        </dl>
+
+        <details class="schedule">
+          <summary>View full repayment schedule</summary>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Month</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>
+              </thead>
+              <tbody id="scheduleBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <footer class="back-cover">
+        <a class="dh-button" href="https://digitalheroesco.com" target="_blank" rel="noopener">Built for Digital Heroes</a>
+        <p class="issued-by">Made by <strong>Bhavya Nigam</strong> · <a href="mailto:bhavyanigam2004@gmail.com">bhavyanigam2004@gmail.com</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    let tenureUnit = 'years';
+
+    document.querySelectorAll('.unit-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        document.querySelectorAll('.unit-btn').forEach(function(b){
+          b.classList.remove('active');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('active');
+        btn.setAttribute('aria-pressed', 'true');
+        tenureUnit = btn.dataset.unit;
+      });
+    });
+
+    function formatINR(num){
+      if (!isFinite(num)) return '₹0';
+      return '₹' + Math.round(num).toLocaleString('en-IN');
+    }
+
+    document.getElementById('calcBtn').addEventListener('click', function(){
+      const amount = parseFloat(document.getElementById('amount').value);
+      const rate = parseFloat(document.getElementById('rate').value);
+      const tenureVal = parseFloat(document.getElementById('tenure').value);
+      const errorEl = document.getElementById('errorMsg');
+      const resultSection = document.getElementById('resultSection');
+
+      if (!amount || amount <= 0 || isNaN(rate) || rate < 0 || !tenureVal || tenureVal <= 0) {
+        errorEl.textContent = 'Enter a valid loan amount, interest rate, and tenure.';
+        resultSection.hidden = true;
+        return;
+      }
+      errorEl.textContent = '';
+
+      const months = tenureUnit === 'years' ? Math.round(tenureVal * 12) : Math.round(tenureVal);
+      const monthlyRate = rate / 12 / 100;
+
+      let emi;
+      if (monthlyRate === 0) {
+        emi = amount / months;
+      } else {
+        const factor = Math.pow(1 + monthlyRate, months);
+        emi = amount * monthlyRate * factor / (factor - 1);
+      }
+
+      const totalPayment = emi * months;
+      const totalInterest = totalPayment - amount;
+
+      document.getElementById('emiAmount').textContent = formatINR(emi) + ' /mo';
+      document.getElementById('sumPrincipal').textContent = formatINR(amount);
+      document.getElementById('sumInterest').textContent = formatINR(totalInterest);
+      document.getElementById('sumTotal').textContent = formatINR(totalPayment);
+
+      const body = document.getElementById('scheduleBody');
+      body.innerHTML = '';
+      let balance = amount;
+      for (let m = 1; m <= months; m++) {
+        const interestPortion = balance * monthlyRate;
+        let principalPortion = emi - interestPortion;
+        balance -= principalPortion;
+        if (m === months) {
+          principalPortion += balance;
+          balance = 0;
+        }
+        const row = document.createElement('tr');
+        row.innerHTML = '<td>' + m + '</td><td>' + formatINR(principalPortion) +
+          '</td><td>' + formatINR(interestPortion) + '</td><td>' + formatINR(Math.max(balance, 0)) + '</td>';
+        body.appendChild(row);
+      }
+
+      resultSection.hidden = false;
+
+      const stampRing = document.getElementById('stampRing');
+      stampRing.style.animation = 'none';
+      requestAnimationFrame(function(){ stampRing.style.animation = ''; });
+
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  </script>
+</body>
+</html>
